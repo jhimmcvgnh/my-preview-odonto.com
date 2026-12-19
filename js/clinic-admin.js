@@ -47,6 +47,126 @@
   let selectedPatientId = null;
   let crmViewMode = "kanban";
   let toastTimer = null;
+  let animRafIds = [];
+  let animTimerIds = [];
+
+  const STAGE_THEMES = {
+    novo: { color: "#f43f5e", soft: "rgba(244, 63, 94, 0.14)", grad: "linear-gradient(135deg, #fb7185, #e11d48)" },
+    avaliacao: { color: "#3b82f6", soft: "rgba(59, 130, 246, 0.14)", grad: "linear-gradient(135deg, #60a5fa, #2563eb)" },
+    orcamento: { color: "#f59e0b", soft: "rgba(245, 158, 11, 0.16)", grad: "linear-gradient(135deg, #fbbf24, #d97706)" },
+    tratamento: { color: "#6366f1", soft: "rgba(99, 102, 241, 0.15)", grad: "linear-gradient(135deg, #818cf8, #4f46e5)" },
+    concluido: { color: "#10b981", soft: "rgba(16, 185, 129, 0.15)", grad: "linear-gradient(135deg, #34d399, #059669)" }
+  };
+
+  function cancelAnimations() {
+    while (animRafIds.length) {
+      const id = animRafIds.pop();
+      if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(id);
+    }
+    while (animTimerIds.length) {
+      clearTimeout(animTimerIds.pop());
+    }
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch {
+      return false;
+    }
+  }
+
+  function triggerLoadingSweep() {
+    if (!panelEl) return;
+    const loader = panelEl.querySelector("#wl-adm-loader");
+    const body = panelEl.querySelector("#wl-adm-body");
+    if (loader) {
+      loader.classList.remove("wl-loading-active");
+      void loader.offsetWidth;
+      loader.classList.add("wl-loading-active");
+    }
+    if (body) {
+      body.classList.remove("wl-body-anim");
+      void body.offsetWidth;
+      body.classList.add("wl-body-anim");
+    }
+  }
+
+  function animateDynamicElements(container) {
+    cancelAnimations();
+    if (!container) return;
+    const reduced = prefersReducedMotion();
+
+    // Animar barras horizontais e aneis SVG
+    container.querySelectorAll("[data-bar-pct]").forEach((bar) => {
+      const pct = Math.max(0, Math.min(100, Number(bar.getAttribute("data-bar-pct")) || 0));
+      if (reduced) {
+        bar.style.width = pct + "%";
+        return;
+      }
+      bar.style.width = "0%";
+      const tId = setTimeout(() => {
+        if (bar.isConnected) bar.style.width = pct + "%";
+      }, 45);
+      animTimerIds.push(tId);
+    });
+
+    container.querySelectorAll("[data-ring-pct]").forEach((circle) => {
+      const pct = Math.max(0, Math.min(100, Number(circle.getAttribute("data-ring-pct")) || 0));
+      const circum = Number(circle.getAttribute("data-ring-c")) || 94.2;
+      const targetOffset = circum - (circum * pct) / 100;
+      if (reduced) {
+        circle.style.strokeDashoffset = String(targetOffset);
+        return;
+      }
+      circle.style.strokeDashoffset = String(circum);
+      const tId = setTimeout(() => {
+        if (circle.isConnected) circle.style.strokeDashoffset = String(targetOffset);
+      }, 65);
+      animTimerIds.push(tId);
+    });
+
+    if (reduced || typeof requestAnimationFrame !== "function") return;
+
+    // Animar contadores inteiros e monetarios
+    const numNodes = [...container.querySelectorAll("[data-anim-num], [data-anim-money]")];
+    if (!numNodes.length) return;
+
+    const specs = numNodes.map((el) => {
+      const isMoney = el.hasAttribute("data-anim-money");
+      const target = Number(el.getAttribute(isMoney ? "data-anim-money" : "data-anim-num")) || 0;
+      return { el, isMoney, target };
+    });
+
+    const duration = 560;
+    let startTs = null;
+
+    function tick(now) {
+      if (!container.isConnected) return;
+      if (startTs === null) startTs = now;
+      const elapsed = now - startTs;
+      const progress = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      for (const s of specs) {
+        if (!s.el.isConnected) continue;
+        const currVal = progress >= 1 ? s.target : s.target * eased;
+        s.el.textContent = s.isMoney ? formatMoney(currVal) : String(Math.round(currVal));
+      }
+
+      if (progress < 1) {
+        animRafIds.push(requestAnimationFrame(tick));
+      }
+    }
+
+    animRafIds.push(requestAnimationFrame(tick));
+  }
+
+  function initialsFromName(name) {
+    const parts = String(name || "C").trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return String(parts[0] || "C").slice(0, 2).toUpperCase();
+  }
 
   function resetViewState() {
     activeTab = "dashboard";
@@ -480,6 +600,7 @@
   }
 
   function closePanel() {
+    cancelAnimations();
     closePasswordModal();
     document.documentElement.classList.remove("wl-admin-open");
     if (panelEl && panelEl.parentNode) {
@@ -507,69 +628,134 @@
     if (!panelEl) return;
     const brand = getBrandInfo();
     const tabs = [
-      { id: "dashboard", label: "Dashboard" },
-      { id: "agenda", label: "Consultas" },
-      { id: "crm", label: "CRM · Funil" },
-      { id: "pacientes", label: "Pacientes & Odontograma" },
-      { id: "financeiro", label: "Financeiro" },
-      { id: "equipe", label: "Equipe & White Label" }
+      {
+        id: "dashboard",
+        label: "Dashboard",
+        shortLabel: "Dashboard",
+        icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>`
+      },
+      {
+        id: "agenda",
+        label: "Consultas",
+        shortLabel: "Consultas",
+        icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+      },
+      {
+        id: "crm",
+        label: "CRM · Funil",
+        shortLabel: "CRM · Funil",
+        icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>`
+      },
+      {
+        id: "pacientes",
+        label: "Pacientes & Odontograma",
+        shortLabel: "Pacientes",
+        icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
+      },
+      {
+        id: "financeiro",
+        label: "Financeiro",
+        shortLabel: "Financeiro",
+        icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`
+      },
+      {
+        id: "equipe",
+        label: "Equipe & White Label",
+        shortLabel: "Equipe",
+        icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+      }
     ];
 
     panelEl.innerHTML = `
-      <div class="wl-adm-layout">
-        <aside class="wl-adm-sidebar">
+      <div class="wl-adm-bg-orbs" aria-hidden="true">
+        <span class="wl-orb wl-orb-1"></span>
+        <span class="wl-orb wl-orb-2"></span>
+        <span class="wl-orb wl-orb-3"></span>
+      </div>
+
+      <div class="wl-adm-shell">
+        <header class="wl-adm-topbar">
           <div class="wl-adm-brand">
-            <img src="images/logo-outline.png" alt="Logo" width="34" height="34">
+            <div class="wl-adm-brand-logo">
+              <img src="images/logo-outline.png" alt="Logo" width="26" height="26">
+            </div>
             <div class="wl-adm-brand-txt">
               <strong id="wl-adm-brand-name">${esc(brand.name)}</strong>
-              <span>Gestão & CRM</span>
+              <span>CRM · Clínica</span>
             </div>
           </div>
 
-          <nav class="wl-adm-nav" aria-label="Navegação do Painel">
+          <nav class="wl-adm-pill-nav" aria-label="Navegação Principal">
             ${tabs
               .map(
                 (t) =>
-                  `<button type="button" class="wl-adm-nav-btn ${activeTab === t.id ? "wl-active" : ""}" data-tab="${t.id}">${t.label}</button>`
+                  `<button type="button" class="wl-adm-nav-btn ${activeTab === t.id ? "wl-active" : ""}" data-tab="${t.id}">${t.shortLabel}</button>`
               )
               .join("")}
           </nav>
 
-          <div class="wl-adm-side-foot">
-            <div class="wl-adm-user-info">
-              <span>Conectado como</span>
-              <strong id="wl-adm-brand-email">${esc(brand.email)}</strong>
-            </div>
-            <div class="wl-adm-side-actions">
-              <button type="button" class="wl-adm-btn-sec" id="wl-adm-back-site">Ver Site</button>
-              <button type="button" class="wl-adm-btn-ghost" id="wl-adm-logout">Sair</button>
-            </div>
+          <div class="wl-adm-topbar-actions">
+            <button type="button" class="wl-glass-icon-btn" id="wl-adm-top-search" title="Buscar em Consultas" aria-label="Buscar consultas">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+            <button type="button" class="wl-glass-icon-btn" id="wl-adm-top-lead" title="Novo Lead no CRM" aria-label="Novo Lead no CRM">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </button>
+            <button type="button" class="wl-adm-btn-pri" id="wl-adm-quick-appt">+ Nova Consulta</button>
+            <button type="button" class="wl-adm-btn-sec wl-mob-only" id="wl-adm-mob-site">Site</button>
+            <div class="wl-adm-user-avatar" title="${esc(brand.loginEmail || brand.email)}">${esc(initialsFromName(brand.name))}</div>
+            <button type="button" class="wl-adm-close" id="wl-adm-close" aria-label="Fechar painel">×</button>
           </div>
-        </aside>
+        </header>
 
-        <div class="wl-adm-workspace">
-          <header class="wl-adm-topbar">
-            <div class="wl-adm-topbar-left">
-              <strong id="wl-adm-view-title">Dashboard</strong>
-              <span class="wl-adm-topbar-brand">${esc(brand.name)}</span>
+        <div class="wl-adm-mob-tabs" role="tablist">
+          ${tabs
+            .map(
+              (t) =>
+                `<button type="button" class="wl-adm-mob-tab ${activeTab === t.id ? "wl-active" : ""}" data-tab="${t.id}">${t.label}</button>`
+            )
+            .join("")}
+        </div>
+
+        <div class="wl-adm-layout">
+          <aside class="wl-adm-rail" aria-label="Barra rápida lateral">
+            <button type="button" class="wl-rail-circle wl-rail-back" id="wl-adm-back-site" title="Voltar ao Site" aria-label="Voltar ao Site">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+
+            <div class="wl-rail-group">
+              ${tabs
+                .map(
+                  (t) =>
+                    `<button type="button" class="wl-rail-circle wl-adm-rail-btn ${activeTab === t.id ? "wl-active" : ""}" data-tab="${t.id}" title="${t.label}" aria-label="${t.label}">${t.icon}</button>`
+                )
+                .join("")}
             </div>
-            <div class="wl-adm-topbar-actions">
-              <button type="button" class="wl-adm-btn-pri" id="wl-adm-quick-appt">+ Nova Consulta</button>
-              <button type="button" class="wl-adm-btn-sec wl-mob-only" id="wl-adm-mob-site">Site</button>
-              <button type="button" class="wl-adm-close" id="wl-adm-close" aria-label="Fechar painel">×</button>
+
+            <div class="wl-rail-foot">
+              <button type="button" class="wl-rail-circle wl-rail-logout" id="wl-adm-logout" title="Sair / Trocar Clínica" aria-label="Sair">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              </button>
             </div>
-          </header>
+          </aside>
 
-          <div class="wl-adm-mob-tabs" role="tablist">
-            ${tabs
-              .map(
-                (t) =>
-                  `<button type="button" class="wl-adm-mob-tab ${activeTab === t.id ? "wl-active" : ""}" data-tab="${t.id}">${t.label}</button>`
-              )
-              .join("")}
-          </div>
+          <main class="wl-adm-workspace">
+            <div id="wl-adm-loader" class="wl-top-loader" aria-hidden="true"><span class="wl-top-loader-bar"></span></div>
 
-          <div id="wl-adm-body" class="wl-adm-body"></div>
+            <div class="wl-adm-hero-header">
+              <div class="wl-adm-hero-title-wrap">
+                <strong id="wl-adm-view-title">Visão Geral da Clínica</strong>
+                <div class="wl-adm-hero-sub">
+                  <span class="wl-live-dot"></span>
+                  <span id="wl-adm-brand-email">${esc(brand.email)}</span>
+                  <span class="wl-adm-topbar-brand">· ${esc(brand.name)}</span>
+                </div>
+              </div>
+              <div id="wl-adm-hero-strip" class="wl-adm-hero-strip"></div>
+            </div>
+
+            <div id="wl-adm-body" class="wl-adm-body"></div>
+          </main>
         </div>
       </div>
       <div id="wl-admin-toast" class="wl-admin-toast" role="status" aria-live="polite"></div>
@@ -594,15 +780,50 @@
       }
     });
     panelEl.querySelector("#wl-adm-quick-appt").addEventListener("click", () => openSubModalAppt());
+    panelEl.querySelector("#wl-adm-top-search").addEventListener("click", () => {
+      activeTab = "agenda";
+      renderPanelContent();
+      setTimeout(() => {
+        const s = panelEl && panelEl.querySelector("#wl-appt-search");
+        if (s) s.focus();
+      }, 40);
+    });
+    panelEl.querySelector("#wl-adm-top-lead").addEventListener("click", () => openSubModalLead());
 
     renderPanelContent();
+  }
+
+  function renderHeroStageStrip(db) {
+    if (!panelEl) return;
+    const strip = panelEl.querySelector("#wl-adm-hero-strip");
+    if (!strip) return;
+
+    strip.innerHTML = CRM_STAGES.map((st, idx) => {
+      const count = db.leads.filter((l) => l.stage === st.id).length;
+      const theme = STAGE_THEMES[st.id] || STAGE_THEMES.novo;
+      const abbr = st.label.split(" ")[0].slice(0, 2).toUpperCase();
+      return `
+        <button type="button" class="wl-strip-avatar" data-jump="crm" title="${esc(st.label)}: ${count} paciente(s)" style="--stagger:${idx * 55}ms">
+          <span class="wl-strip-circle" style="background:${theme.grad};">${abbr}</span>
+          <span class="wl-strip-badge" style="background:${theme.color};" data-anim-num="${count}">${count}</span>
+          <small class="wl-strip-lbl">${esc(st.label.split(" ")[0])}</small>
+        </button>
+      `;
+    }).join("");
+
+    strip.querySelectorAll("[data-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.getAttribute("data-jump");
+        renderPanelContent();
+      });
+    });
   }
 
   function renderPanelContent() {
     if (!panelEl) return;
     const brand = getBrandInfo();
     const titleMap = {
-      dashboard: "Visão Geral da Clínica",
+      dashboard: "Jornada & Visão Geral",
       agenda: "Agenda & Consultas",
       crm: "CRM · Funil de Pacientes",
       pacientes: "Pacientes & Odontograma",
@@ -615,9 +836,11 @@
     const bn = panelEl.querySelector("#wl-adm-brand-name");
     if (bn) bn.textContent = brand.name;
     const tb = panelEl.querySelector(".wl-adm-topbar-brand");
-    if (tb) tb.textContent = brand.name;
+    if (tb) tb.textContent = "· " + brand.name;
     const be = panelEl.querySelector("#wl-adm-brand-email");
     if (be) be.textContent = brand.email;
+    const av = panelEl.querySelector(".wl-adm-user-avatar");
+    if (av) av.textContent = initialsFromName(brand.name);
 
     panelEl.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.classList.toggle("wl-active", btn.getAttribute("data-tab") === activeTab);
@@ -627,12 +850,19 @@
     if (!body) return;
 
     const db = loadDb();
+    triggerLoadingSweep();
+    renderHeroStageStrip(db);
+
     if (activeTab === "dashboard") renderDashboard(body, db);
     else if (activeTab === "agenda") renderAgenda(body, db);
     else if (activeTab === "crm") renderCRM(body, db);
     else if (activeTab === "pacientes") renderPatients(body, db);
     else if (activeTab === "financeiro") renderFinances(body, db);
     else if (activeTab === "equipe") renderTeamAndSettings(body, db);
+
+    const heroStrip = panelEl.querySelector("#wl-adm-hero-strip");
+    animateDynamicElements(panelEl.querySelector(".wl-adm-workspace"));
+    if (heroStrip) heroStrip.classList.add("wl-strip-ready");
   }
 
   function renderDashboard(body, db) {
@@ -641,51 +871,211 @@
     const openLeads = db.leads.filter((l) => l.stage !== "concluido");
     const paidSum = db.finances.filter((f) => f.status === "Pago").reduce((s, f) => s + Number(f.amount || 0), 0);
     const pipelineSum = db.leads.filter((l) => l.stage !== "concluido").reduce((s, l) => s + Number(l.value || 0), 0);
+    const openInvoices = db.finances.filter((f) => f.status === "Aberto").length;
 
-    // Distribuição por unidade
-    const unitCounts = CLINIC_UNITS.map((u) => {
+    const unitColors = ["#3b82f6", "#6366f1", "#10b981", "#f59e0b"];
+    const unitCounts = CLINIC_UNITS.map((u, idx) => {
       const city = u.split(",")[0];
       const count = db.appointments.filter((a) => String(a.clinic).includes(city) && a.status !== "Cancelada").length;
-      return { unit: u, count };
+      return { unit: u, count, color: unitColors[idx % unitColors.length] };
     });
     const maxUnitCount = Math.max(1, ...unitCounts.map((x) => x.count));
 
-    // Distribuição por etapa do CRM
     const stageCounts = CRM_STAGES.map((st) => ({
+      id: st.id,
       label: st.label,
-      count: db.leads.filter((l) => l.stage === st.id).length
+      count: db.leads.filter((l) => l.stage === st.id).length,
+      color: (STAGE_THEMES[st.id] || STAGE_THEMES.novo).color
     }));
     const maxStageCount = Math.max(1, ...stageCounts.map((x) => x.count));
 
+    const totalApptPct = db.appointments.length ? Math.round((activeAppts.length / db.appointments.length) * 100) : 72;
+    const totalLeadPct = db.leads.length ? Math.round((openLeads.length / db.leads.length) * 100) : 64;
+    const totalPtPct = Math.min(100, Math.max(28, db.patients.length * 22));
+    const totalFinPct = Math.min(100, Math.max(30, paidSum > 0 ? 85 : 24));
+
+    const journeyCols = [
+      { id: "novo", title: "Chegada & Triagem", subtitle: "Site & Recepção" },
+      { id: "avaliacao", title: "Avaliação 3D", subtitle: "Diagnóstico" },
+      { id: "orcamento", title: "Orçamento", subtitle: "Planejamento" },
+      { id: "tratamento", title: "Tratamento Ativo", subtitle: "Em Execução" }
+    ];
+
     body.innerHTML = `
       <div class="wl-kpi-grid">
-        <div class="wl-kpi-card">
+        <div class="wl-kpi-card wl-kpi-blue" style="--stagger:0ms">
+          <div class="wl-kpi-top">
+            <span class="wl-kpi-icon" style="background:rgba(59,130,246,0.14);color:#2563eb;">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </span>
+            <svg class="wl-ring-svg" viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
+              <circle class="wl-ring-bg" cx="18" cy="18" r="15"></circle>
+              <circle class="wl-ring-fg" cx="18" cy="18" r="15" stroke="#3b82f6" data-ring-pct="${totalApptPct}" data-ring-c="94.2" style="stroke-dasharray:94.2;stroke-dashoffset:94.2;"></circle>
+            </svg>
+          </div>
           <span class="wl-kpi-lbl">Consultas Ativas</span>
-          <strong class="wl-kpi-val">${activeAppts.length}</strong>
-          <span class="wl-kpi-sub">${siteAppts.length} recebida(s) pelo site</span>
+          <strong class="wl-kpi-val" data-anim-num="${activeAppts.length}">${activeAppts.length}</strong>
+          <span class="wl-kpi-sub"><i class="wl-dot-mini" style="background:#3b82f6"></i>${siteAppts.length} recebida(s) pelo site</span>
         </div>
-        <div class="wl-kpi-card">
+
+        <div class="wl-kpi-card wl-kpi-indigo" style="--stagger:60ms">
+          <div class="wl-kpi-top">
+            <span class="wl-kpi-icon" style="background:rgba(99,102,241,0.14);color:#4f46e5;">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+            </span>
+            <svg class="wl-ring-svg" viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
+              <circle class="wl-ring-bg" cx="18" cy="18" r="15"></circle>
+              <circle class="wl-ring-fg" cx="18" cy="18" r="15" stroke="#6366f1" data-ring-pct="${totalLeadPct}" data-ring-c="94.2" style="stroke-dasharray:94.2;stroke-dashoffset:94.2;"></circle>
+            </svg>
+          </div>
           <span class="wl-kpi-lbl">Leads no Funil CRM</span>
-          <strong class="wl-kpi-val">${openLeads.length}</strong>
-          <span class="wl-kpi-sub">Potencial: ${formatMoney(pipelineSum)}</span>
+          <strong class="wl-kpi-val" data-anim-num="${openLeads.length}">${openLeads.length}</strong>
+          <span class="wl-kpi-sub"><i class="wl-dot-mini" style="background:#6366f1"></i>Potencial: ${formatMoney(pipelineSum)}</span>
         </div>
-        <div class="wl-kpi-card">
+
+        <div class="wl-kpi-card wl-kpi-coral" style="--stagger:120ms">
+          <div class="wl-kpi-top">
+            <span class="wl-kpi-icon" style="background:rgba(244,63,94,0.14);color:#e11d48;">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            </span>
+            <svg class="wl-ring-svg" viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
+              <circle class="wl-ring-bg" cx="18" cy="18" r="15"></circle>
+              <circle class="wl-ring-fg" cx="18" cy="18" r="15" stroke="#f43f5e" data-ring-pct="${totalPtPct}" data-ring-c="94.2" style="stroke-dasharray:94.2;stroke-dashoffset:94.2;"></circle>
+            </svg>
+          </div>
           <span class="wl-kpi-lbl">Pacientes Cadastrados</span>
-          <strong class="wl-kpi-val">${db.patients.length}</strong>
-          <span class="wl-kpi-sub">Com prontuário e odontograma</span>
+          <strong class="wl-kpi-val" data-anim-num="${db.patients.length}">${db.patients.length}</strong>
+          <span class="wl-kpi-sub"><i class="wl-dot-mini" style="background:#f43f5e"></i>Com prontuário e odontograma</span>
         </div>
-        <div class="wl-kpi-card">
+
+        <div class="wl-kpi-card wl-kpi-emerald" style="--stagger:180ms">
+          <div class="wl-kpi-top">
+            <span class="wl-kpi-icon" style="background:rgba(16,185,129,0.14);color:#059669;">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </span>
+            <svg class="wl-ring-svg" viewBox="0 0 36 36" width="38" height="38" aria-hidden="true">
+              <circle class="wl-ring-bg" cx="18" cy="18" r="15"></circle>
+              <circle class="wl-ring-fg" cx="18" cy="18" r="15" stroke="#10b981" data-ring-pct="${totalFinPct}" data-ring-c="94.2" style="stroke-dasharray:94.2;stroke-dashoffset:94.2;"></circle>
+            </svg>
+          </div>
           <span class="wl-kpi-lbl">Receita Confirmada</span>
-          <strong class="wl-kpi-val">${formatMoney(paidSum)}</strong>
-          <span class="wl-kpi-sub">${db.finances.filter((f) => f.status === "Aberto").length} parcela(s) em aberto</span>
+          <strong class="wl-kpi-val" data-anim-money="${paidSum}">${formatMoney(paidSum)}</strong>
+          <span class="wl-kpi-sub"><i class="wl-dot-mini" style="background:#10b981"></i>${openInvoices} parcela(s) em aberto</span>
         </div>
       </div>
 
+      <section class="wl-glass-journey" style="--stagger:210ms">
+        <div class="wl-box-head">
+          <div>
+            <h3>Fluxo da Jornada de Pacientes</h3>
+            <span class="wl-sub-txt">Acompanhe cada paciente da entrada pelo site até a conclusão clínica</span>
+          </div>
+          <div class="wl-circle-actions">
+            <button type="button" class="wl-glass-circle-act" id="wl-dash-add-lead" title="Adicionar Lead" aria-label="Adicionar Lead">+</button>
+            <button type="button" class="wl-glass-circle-act" data-jump="crm" title="Abrir Funil CRM Completo" aria-label="Abrir CRM">↗</button>
+            <button type="button" class="wl-glass-circle-act" data-jump="agenda" title="Ver Agenda" aria-label="Ver Agenda">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="wl-journey-grid">
+          <div class="wl-journey-flow-wrap">
+            <svg class="wl-flow-svg" viewBox="0 0 900 180" preserveAspectRatio="none" aria-hidden="true">
+              <path class="wl-flow-path wl-flow-blue" d="M 190 55 C 225 55, 225 90, 255 90" />
+              <path class="wl-flow-path wl-flow-coral" d="M 190 125 C 225 125, 225 90, 255 90" />
+              <path class="wl-flow-path wl-flow-indigo" d="M 435 90 C 468 90, 468 55, 500 55" />
+              <path class="wl-flow-path wl-flow-amber" d="M 435 90 C 468 90, 468 130, 500 130" />
+              <path class="wl-flow-path wl-flow-emerald" d="M 685 90 C 718 90, 718 90, 750 90" />
+            </svg>
+
+            <div class="wl-journey-cols">
+              ${journeyCols
+                .map((col, idx) => {
+                  const items = db.leads.filter((l) => l.stage === col.id);
+                  const theme = STAGE_THEMES[col.id] || STAGE_THEMES.novo;
+                  return `
+                  <div class="wl-j-col" style="--stagger:${230 + idx * 55}ms">
+                    <div class="wl-j-cards">
+                      ${
+                        items.length === 0
+                          ? `<button type="button" class="wl-j-empty-card" data-jump="crm">
+                              <span class="wl-j-plus" style="color:${theme.color};">+</span>
+                              <span>Sem itens em ${esc(col.title)}</span>
+                            </button>`
+                          : items
+                              .slice(0, 2)
+                              .map(
+                                (item) => `
+                              <div class="wl-j-card" data-jump="crm">
+                                <span class="wl-j-avatar" style="background:${theme.grad};">${esc(initialsFromName(item.name))}</span>
+                                <div class="wl-j-info">
+                                  <strong>${esc(item.name)}</strong>
+                                  <span>${esc(item.service)}</span>
+                                </div>
+                                <span class="wl-j-check" style="color:${theme.color};">✓</span>
+                              </div>`
+                              )
+                              .join("")
+                      }
+                    </div>
+                    <div class="wl-j-col-foot">
+                      <span class="wl-dot-mini" style="background:${theme.color};"></span>
+                      <span>${esc(col.title)}</span>
+                    </div>
+                  </div>`;
+                })
+                .join("")}
+            </div>
+          </div>
+
+          <div class="wl-quick-tiles-box">
+            <div class="wl-quick-tiles">
+              <button type="button" class="wl-tile-btn wl-tile-dark" id="wl-tile-appt">
+                <strong>Nova<br>Consulta</strong>
+                <span>Agenda rápida</span>
+              </button>
+              <button type="button" class="wl-tile-btn" id="wl-tile-lead">
+                <i class="wl-tile-dot" style="background:#f43f5e;"></i>
+                <strong>Novo Lead<br>CRM</strong>
+                <span>Funil comercial</span>
+              </button>
+              <button type="button" class="wl-tile-btn" id="wl-tile-patient">
+                <i class="wl-tile-dot" style="background:#3b82f6;"></i>
+                <strong>Cadastrar<br>Paciente</strong>
+                <span>Odontograma FDI</span>
+              </button>
+              <button type="button" class="wl-tile-btn" id="wl-tile-fin">
+                <i class="wl-tile-dot" style="background:#10b981;"></i>
+                <strong>Lançar<br>Orçamento</strong>
+                <span>Financeiro</span>
+              </button>
+              <button type="button" class="wl-tile-btn" id="wl-tile-doc">
+                <i class="wl-tile-dot" style="background:#6366f1;"></i>
+                <strong>Adicionar<br>Dentista</strong>
+                <span>Corpo clínico</span>
+              </button>
+              <button type="button" class="wl-tile-btn" data-jump="equipe">
+                <i class="wl-tile-dot" style="background:#f59e0b;"></i>
+                <strong>White<br>Label</strong>
+                <span>Identidade</span>
+              </button>
+            </div>
+            <div class="wl-j-col-foot" style="justify-content:center;margin-top:0.55rem;">
+              <span>Ações Rápidas</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div class="wl-dash-grid">
-        <section class="wl-panel-box">
+        <section class="wl-panel-box" style="--stagger:300ms">
           <div class="wl-box-head">
             <h3>Agendamentos Recentes & Recebidos do Site</h3>
-            <button type="button" class="wl-link-btn" data-jump="agenda">Ver agenda completa</button>
+            <div class="wl-circle-actions">
+              <button type="button" class="wl-glass-circle-act" id="wl-dash-add-appt" title="Nova Consulta" aria-label="Nova Consulta">+</button>
+              <button type="button" class="wl-link-btn" data-jump="agenda">Ver agenda</button>
+            </div>
           </div>
           <div class="wl-list-rows">
             ${
@@ -694,8 +1084,8 @@
                 : db.appointments
                     .slice(0, 6)
                     .map(
-                      (a) => `
-                  <div class="wl-row-item">
+                      (a, idx) => `
+                  <div class="wl-row-item" style="--stagger:${320 + idx * 45}ms">
                     <div class="wl-row-main">
                       <div class="wl-row-top">
                         <strong>${esc(a.name)}</strong>
@@ -719,7 +1109,7 @@
           </div>
         </section>
 
-        <section class="wl-panel-box">
+        <section class="wl-panel-box" style="--stagger:340ms">
           <div class="wl-box-head">
             <h3>Funil CRM & Volume por Unidade</h3>
             <button type="button" class="wl-link-btn" data-jump="crm">Abrir CRM</button>
@@ -731,23 +1121,23 @@
               .map(
                 (st) => `
               <div class="wl-bar-row">
-                <span class="wl-bar-lbl">${esc(st.label)}</span>
-                <div class="wl-bar-track"><div class="wl-bar-fill" style="width:${Math.round((st.count / maxStageCount) * 100)}%"></div></div>
-                <strong class="wl-bar-num">${st.count}</strong>
+                <span class="wl-bar-lbl"><i class="wl-dot-mini" style="background:${st.color};"></i>${esc(st.label)}</span>
+                <div class="wl-bar-track"><div class="wl-bar-fill" data-bar-pct="${Math.round((st.count / maxStageCount) * 100)}" style="width:${Math.round((st.count / maxStageCount) * 100)}%;background:${st.color};"></div></div>
+                <strong class="wl-bar-num" data-anim-num="${st.count}">${st.count}</strong>
               </div>`
               )
               .join("")}
           </div>
 
-          <div class="wl-bars-block" style="margin-top:1.1rem;">
+          <div class="wl-bars-block" style="margin-top:1.15rem;">
             <p class="wl-bars-title">Consultas por Unidade</p>
             ${unitCounts
               .map(
                 (u) => `
               <div class="wl-bar-row">
-                <span class="wl-bar-lbl">${esc(u.unit)}</span>
-                <div class="wl-bar-track"><div class="wl-bar-fill wl-bar-fill-soft" style="width:${Math.round((u.count / maxUnitCount) * 100)}%"></div></div>
-                <strong class="wl-bar-num">${u.count}</strong>
+                <span class="wl-bar-lbl"><i class="wl-dot-mini" style="background:${u.color};"></i>${esc(u.unit)}</span>
+                <div class="wl-bar-track"><div class="wl-bar-fill" data-bar-pct="${Math.round((u.count / maxUnitCount) * 100)}" style="width:${Math.round((u.count / maxUnitCount) * 100)}%;background:${u.color};"></div></div>
+                <strong class="wl-bar-num" data-anim-num="${u.count}">${u.count}</strong>
               </div>`
               )
               .join("")}
@@ -762,6 +1152,21 @@
         renderPanelContent();
       });
     });
+
+    const bAppt = body.querySelector("#wl-tile-appt");
+    if (bAppt) bAppt.addEventListener("click", () => openSubModalAppt());
+    const bDashAppt = body.querySelector("#wl-dash-add-appt");
+    if (bDashAppt) bDashAppt.addEventListener("click", () => openSubModalAppt());
+    const bLead = body.querySelector("#wl-tile-lead");
+    if (bLead) bLead.addEventListener("click", () => openSubModalLead());
+    const bDashLead = body.querySelector("#wl-dash-add-lead");
+    if (bDashLead) bDashLead.addEventListener("click", () => openSubModalLead());
+    const bPt = body.querySelector("#wl-tile-patient");
+    if (bPt) bPt.addEventListener("click", () => openSubModalPatient());
+    const bFin = body.querySelector("#wl-tile-fin");
+    if (bFin) bFin.addEventListener("click", () => openSubModalFinance());
+    const bDoc = body.querySelector("#wl-tile-doc");
+    if (bDoc) bDoc.addEventListener("click", () => openSubModalDoctor());
 
     body.querySelectorAll("[data-confirm-appt]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -933,14 +1338,15 @@
               ${CRM_STAGES.map((stage) => {
                 const items = list.filter((l) => l.stage === stage.id);
                 const sum = items.reduce((s, x) => s + Number(x.value || 0), 0);
+                const theme = STAGE_THEMES[stage.id] || STAGE_THEMES.novo;
                 return `
-                  <div class="wl-kb-col">
+                  <div class="wl-kb-col wl-kb-col-${stage.id}">
                     <div class="wl-kb-head">
                       <div>
-                        <strong>${esc(stage.label)}</strong>
-                        <span>${formatMoney(sum)}</span>
+                        <strong><i class="wl-dot-mini" style="background:${theme.color};"></i>${esc(stage.label)}</strong>
+                        <span data-anim-money="${sum}">${formatMoney(sum)}</span>
                       </div>
-                      <span class="wl-kb-count">${items.length}</span>
+                      <span class="wl-kb-count" style="background:${theme.soft};color:${theme.color} !important;" data-anim-num="${items.length}">${items.length}</span>
                     </div>
                     <div class="wl-kb-cards">
                       ${
@@ -1275,17 +1681,17 @@
 
     body.innerHTML = `
       <div class="wl-kpi-grid wl-kpi-3">
-        <div class="wl-kpi-card">
+        <div class="wl-kpi-card wl-kpi-emerald">
           <span class="wl-kpi-lbl">Recebido</span>
-          <strong class="wl-kpi-val">${formatMoney(paid)}</strong>
+          <strong class="wl-kpi-val" data-anim-money="${paid}">${formatMoney(paid)}</strong>
         </div>
-        <div class="wl-kpi-card">
+        <div class="wl-kpi-card wl-kpi-amber">
           <span class="wl-kpi-lbl">Em Aberto / Parcelado</span>
-          <strong class="wl-kpi-val">${formatMoney(open)}</strong>
+          <strong class="wl-kpi-val" data-anim-money="${open}">${formatMoney(open)}</strong>
         </div>
-        <div class="wl-kpi-card">
+        <div class="wl-kpi-card wl-kpi-indigo">
           <span class="wl-kpi-lbl">Orçamentos Enviados</span>
-          <strong class="wl-kpi-val">${formatMoney(quote)}</strong>
+          <strong class="wl-kpi-val" data-anim-money="${quote}">${formatMoney(quote)}</strong>
         </div>
       </div>
 
@@ -1827,6 +2233,7 @@
   function init() {
     ensureAdminTriggers();
     startNavWatcher();
+    window.addEventListener("unload", cancelAnimations);
   }
 
   window.__clinicAdmin = {
