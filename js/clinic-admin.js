@@ -632,36 +632,42 @@
         id: "dashboard",
         label: "Dashboard",
         shortLabel: "Dashboard",
+        dockLabel: "Início",
         icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>`
       },
       {
         id: "agenda",
         label: "Consultas",
         shortLabel: "Consultas",
+        dockLabel: "Agenda",
         icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
       },
       {
         id: "crm",
         label: "CRM · Funil",
         shortLabel: "CRM · Funil",
+        dockLabel: "CRM",
         icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>`
       },
       {
         id: "pacientes",
         label: "Pacientes & Odontograma",
         shortLabel: "Pacientes",
+        dockLabel: "Pacientes",
         icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
       },
       {
         id: "financeiro",
         label: "Financeiro",
         shortLabel: "Financeiro",
+        dockLabel: "Caixa",
         icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`
       },
       {
         id: "equipe",
         label: "Equipe & White Label",
         shortLabel: "Equipe",
+        dockLabel: "Config",
         icon: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
       }
     ];
@@ -701,21 +707,15 @@
             <button type="button" class="wl-glass-icon-btn" id="wl-adm-top-lead" title="Novo Lead no CRM" aria-label="Novo Lead no CRM">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
             </button>
-            <button type="button" class="wl-adm-btn-pri" id="wl-adm-quick-appt">+ Nova Consulta</button>
+            <button type="button" class="wl-adm-btn-pri" id="wl-adm-quick-appt">+ Nova<span class="wl-hide-xs"> Consulta</span></button>
             <button type="button" class="wl-adm-btn-sec wl-mob-only" id="wl-adm-mob-site">Site</button>
+            <button type="button" class="wl-glass-icon-btn wl-mob-only" id="wl-adm-top-logout" title="Sair / Trocar Clínica" aria-label="Sair">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
             <div class="wl-adm-user-avatar" title="${esc(brand.loginEmail || brand.email)}">${esc(initialsFromName(brand.name))}</div>
             <button type="button" class="wl-adm-close" id="wl-adm-close" aria-label="Fechar painel">×</button>
           </div>
         </header>
-
-        <div class="wl-adm-mob-tabs" role="tablist">
-          ${tabs
-            .map(
-              (t) =>
-                `<button type="button" class="wl-adm-mob-tab ${activeTab === t.id ? "wl-active" : ""}" data-tab="${t.id}">${t.label}</button>`
-            )
-            .join("")}
-        </div>
 
         <div class="wl-adm-layout">
           <aside class="wl-adm-rail" aria-label="Barra rápida lateral">
@@ -757,6 +757,15 @@
             <div id="wl-adm-body" class="wl-adm-body"></div>
           </main>
         </div>
+
+        <nav id="wl-adm-mob-dock" class="wl-adm-mob-dock" aria-label="Navegação mobile">
+          ${tabs
+            .map(
+              (t) =>
+                `<button type="button" class="wl-dock-btn ${activeTab === t.id ? "wl-active" : ""}" data-tab="${t.id}" aria-label="${t.label}">${t.icon}<span>${t.dockLabel}</span></button>`
+            )
+            .join("")}
+        </nav>
       </div>
       <div id="wl-admin-toast" class="wl-admin-toast" role="status" aria-live="polite"></div>
       <div id="wl-adm-submodal" class="wl-adm-submodal" style="display:none;"></div>
@@ -770,15 +779,19 @@
       });
     });
 
-    panelEl.querySelector("#wl-adm-close").addEventListener("click", closePanel);
-    panelEl.querySelector("#wl-adm-back-site").addEventListener("click", closePanel);
-    panelEl.querySelector("#wl-adm-mob-site").addEventListener("click", closePanel);
-    panelEl.querySelector("#wl-adm-logout").addEventListener("click", () => {
+    const handleLogout = () => {
       closePanel();
       if (window.__clinicWhiteLabel && window.__clinicWhiteLabel.logout) {
         window.__clinicWhiteLabel.logout();
       }
-    });
+    };
+
+    panelEl.querySelector("#wl-adm-close").addEventListener("click", closePanel);
+    panelEl.querySelector("#wl-adm-back-site").addEventListener("click", closePanel);
+    panelEl.querySelector("#wl-adm-mob-site").addEventListener("click", closePanel);
+    panelEl.querySelector("#wl-adm-logout").addEventListener("click", handleLogout);
+    const mobLogout = panelEl.querySelector("#wl-adm-top-logout");
+    if (mobLogout) mobLogout.addEventListener("click", handleLogout);
     panelEl.querySelector("#wl-adm-quick-appt").addEventListener("click", () => openSubModalAppt());
     panelEl.querySelector("#wl-adm-top-search").addEventListener("click", () => {
       activeTab = "agenda";
@@ -1210,7 +1223,13 @@
       <div class="wl-panel-box">
         ${
           list.length === 0
-            ? `<p class="wl-empty">Nenhuma consulta encontrada para os filtros selecionados.</p>`
+            ? `<div class="wl-empty-cta">
+                <p class="wl-empty">${q || filters.apptStatus !== "Todos" || filters.apptUnit !== "Todas" ? "Nenhuma consulta encontrada para os filtros selecionados." : "Nenhuma consulta registrada nesta conta ainda."}</p>
+                <div class="wl-empty-actions">
+                  ${q || filters.apptStatus !== "Todos" || filters.apptUnit !== "Todas" ? `<button type="button" class="wl-adm-btn-sec" id="wl-empty-clear-appt">Limpar filtros</button>` : ""}
+                  <button type="button" class="wl-adm-btn-pri wl-sm" id="wl-empty-new-appt">+ Agendar Consulta</button>
+                </div>
+              </div>`
             : `<div class="wl-table-wrap">
                 <table class="wl-table">
                   <thead>
@@ -1228,30 +1247,29 @@
                       .map(
                         (a) => `
                       <tr>
-                        <td>
+                        <td data-label="Código / Origem">
                           <strong>${esc(a.code || "—")}</strong>
                           <div class="wl-sub-txt">${esc(a.source || "Site")}</div>
                         </td>
-                        <td>
+                        <td data-label="Paciente" class="wl-td-main">
                           <strong>${esc(a.name)}</strong>
                           <div class="wl-sub-txt">${esc(a.phone)}${a.email && a.email !== "—" ? " · " + esc(a.email) : ""}</div>
                           ${a.notes ? `<div class="wl-note-txt">${esc(a.notes)}</div>` : ""}
                         </td>
-                        <td>
+                        <td data-label="Tratamento">
                           <strong>${esc(a.service)}</strong>
                           <div class="wl-sub-txt">${esc(a.doctor || "Especialista")}</div>
                         </td>
-                        <td>
+                        <td data-label="Data & Unidade">
                           <strong>${formatDateBR(a.date)}</strong>
-                          <div class="wl-sub-txt">${esc(a.slot)}</div>
-                          <div class="wl-sub-txt">${esc(extractUnitShort(a.clinic))}</div>
+                          <div class="wl-sub-txt">${esc(a.slot)} · ${esc(extractUnitShort(a.clinic))}</div>
                         </td>
-                        <td>
+                        <td data-label="Status">
                           <select class="wl-inline-select" data-appt-status="${a.id}">
                             ${STATUS_APPT.map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s}</option>`).join("")}
                           </select>
                         </td>
-                        <td>
+                        <td data-label="Ações">
                           <div class="wl-tbl-actions">
                             <a class="wl-mini-btn wl-wa" href="${waHref(a.phone)}" target="_blank" rel="noopener">WhatsApp</a>
                             <button type="button" class="wl-mini-btn wl-danger" data-del-appt="${a.id}">Excluir</button>
@@ -1266,6 +1284,18 @@
         }
       </div>
     `;
+
+    const clrAppt = body.querySelector("#wl-empty-clear-appt");
+    if (clrAppt) {
+      clrAppt.addEventListener("click", () => {
+        filters.apptSearch = "";
+        filters.apptStatus = "Todos";
+        filters.apptUnit = "Todas";
+        renderPanelContent();
+      });
+    }
+    const empAppt = body.querySelector("#wl-empty-new-appt");
+    if (empAppt) empAppt.addEventListener("click", () => openSubModalAppt());
 
     body.querySelector("#wl-appt-search").addEventListener("input", (e) => {
       filters.apptSearch = e.target.value;
@@ -1334,13 +1364,20 @@
 
       ${
         crmViewMode === "kanban"
-          ? `<div class="wl-kanban">
+          ? `<div id="wl-crm-stage-pills" class="wl-crm-jump-bar" aria-label="Etapas do funil">
+              ${CRM_STAGES.map((st) => {
+                const cnt = list.filter((l) => l.stage === st.id).length;
+                const th = STAGE_THEMES[st.id] || STAGE_THEMES.novo;
+                return `<button type="button" class="wl-crm-jump-pill" data-scroll-stage="${st.id}"><i class="wl-dot-mini" style="background:${th.color};"></i>${esc(st.label.split(" ")[0])} <strong>${cnt}</strong></button>`;
+              }).join("")}
+            </div>
+            <div class="wl-kanban">
               ${CRM_STAGES.map((stage) => {
                 const items = list.filter((l) => l.stage === stage.id);
                 const sum = items.reduce((s, x) => s + Number(x.value || 0), 0);
                 const theme = STAGE_THEMES[stage.id] || STAGE_THEMES.novo;
                 return `
-                  <div class="wl-kb-col wl-kb-col-${stage.id}">
+                  <div class="wl-kb-col wl-kb-col-${stage.id}" data-kb-stage="${stage.id}">
                     <div class="wl-kb-head">
                       <div>
                         <strong><i class="wl-dot-mini" style="background:${theme.color};"></i>${esc(stage.label)}</strong>
@@ -1382,48 +1419,68 @@
               }).join("")}
             </div>`
           : `<div class="wl-panel-box">
-              <div class="wl-table-wrap">
-                <table class="wl-table">
-                  <thead>
-                    <tr>
-                      <th>Lead</th>
-                      <th>Procedimento</th>
-                      <th>Unidade</th>
-                      <th>Valor Estimado</th>
-                      <th>Etapa</th>
-                      <th>Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${list
-                      .map(
-                        (l) => `
-                      <tr>
-                        <td><strong>${esc(l.name)}</strong><div class="wl-sub-txt">${esc(l.phone)} · ${esc(l.source)}</div></td>
-                        <td>${esc(l.service)}</td>
-                        <td>${esc(l.unit)}</td>
-                        <td><strong>${formatMoney(l.value)}</strong></td>
-                        <td>
-                          <select class="wl-inline-select" data-lead-stage="${l.id}">
-                            ${CRM_STAGES.map((st) => `<option value="${st.id}" ${l.stage === st.id ? "selected" : ""}>${st.label}</option>`).join("")}
-                          </select>
-                        </td>
-                        <td>
-                          <div class="wl-tbl-actions">
-                            <a class="wl-mini-btn wl-wa" href="${waHref(l.phone)}" target="_blank" rel="noopener">WhatsApp</a>
-                            <button type="button" class="wl-mini-btn" data-lead-book="${l.id}">Agendar</button>
-                            <button type="button" class="wl-mini-btn wl-danger" data-lead-del="${l.id}">Excluir</button>
-                          </div>
-                        </td>
-                      </tr>`
-                      )
-                      .join("")}
-                  </tbody>
-                </table>
-              </div>
+              ${
+                list.length === 0
+                  ? `<div class="wl-empty-cta">
+                      <p class="wl-empty">Nenhum lead no funil ainda.</p>
+                      <button type="button" class="wl-adm-btn-pri wl-sm" id="wl-empty-new-lead">+ Novo Lead CRM</button>
+                    </div>`
+                  : `<div class="wl-table-wrap">
+                      <table class="wl-table">
+                        <thead>
+                          <tr>
+                            <th>Lead</th>
+                            <th>Procedimento</th>
+                            <th>Unidade</th>
+                            <th>Valor Estimado</th>
+                            <th>Etapa</th>
+                            <th>Ações</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${list
+                            .map(
+                              (l) => `
+                            <tr>
+                              <td data-label="Lead" class="wl-td-main"><strong>${esc(l.name)}</strong><div class="wl-sub-txt">${esc(l.phone)} · ${esc(l.source)}</div></td>
+                              <td data-label="Procedimento">${esc(l.service)}</td>
+                              <td data-label="Unidade">${esc(l.unit)}</td>
+                              <td data-label="Valor"><strong>${formatMoney(l.value)}</strong></td>
+                              <td data-label="Etapa">
+                                <select class="wl-inline-select" data-lead-stage="${l.id}">
+                                  ${CRM_STAGES.map((st) => `<option value="${st.id}" ${l.stage === st.id ? "selected" : ""}>${st.label}</option>`).join("")}
+                                </select>
+                              </td>
+                              <td data-label="Ações">
+                                <div class="wl-tbl-actions">
+                                  <a class="wl-mini-btn wl-wa" href="${waHref(l.phone)}" target="_blank" rel="noopener">WhatsApp</a>
+                                  <button type="button" class="wl-mini-btn" data-lead-book="${l.id}">Agendar</button>
+                                  <button type="button" class="wl-mini-btn wl-danger" data-lead-del="${l.id}">Excluir</button>
+                                </div>
+                              </td>
+                            </tr>`
+                            )
+                            .join("")}
+                        </tbody>
+                      </table>
+                    </div>`
+              }
             </div>`
       }
     `;
+
+    body.querySelectorAll("[data-scroll-stage]").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const stId = pill.getAttribute("data-scroll-stage");
+        const col = body.querySelector(`[data-kb-stage="${stId}"]`);
+        if (col && typeof col.scrollIntoView === "function") {
+          col.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+        body.querySelectorAll(".wl-crm-jump-pill").forEach((p) => p.classList.toggle("wl-active", p === pill));
+      });
+    });
+    const empLead = body.querySelector("#wl-empty-new-lead");
+    if (empLead) empLead.addEventListener("click", () => openSubModalLead());
 
     body.querySelector("#wl-crm-search").addEventListener("input", (e) => {
       filters.crmSearch = e.target.value;
@@ -1504,7 +1561,10 @@
       <div class="wl-patients-grid">
         ${
           list.length === 0
-            ? `<p class="wl-empty">Nenhum paciente encontrado.</p>`
+            ? `<div class="wl-panel-box wl-empty-cta" style="grid-column:1 / -1;">
+                <p class="wl-empty">${q ? "Nenhum paciente encontrado na busca." : "Nenhum paciente cadastrado nesta conta ainda."}</p>
+                <button type="button" class="wl-adm-btn-pri wl-sm" id="wl-empty-new-pt">+ Cadastrar Primeiro Paciente</button>
+              </div>`
             : list
                 .map((p) => {
                   const marked = Object.keys(p.teeth || {}).length;
@@ -1529,6 +1589,9 @@
         }
       </div>
     `;
+
+    const empPt = body.querySelector("#wl-empty-new-pt");
+    if (empPt) empPt.addEventListener("click", () => openSubModalPatient());
 
     body.querySelector("#wl-pt-search").addEventListener("input", (e) => {
       filters.patientSearch = e.target.value;
@@ -1710,7 +1773,10 @@
       <div class="wl-panel-box">
         ${
           list.length === 0
-            ? `<p class="wl-empty">Nenhum lançamento financeiro nesta conta ainda.</p>`
+            ? `<div class="wl-empty-cta">
+                <p class="wl-empty">Nenhum lançamento financeiro nesta conta ainda.</p>
+                <button type="button" class="wl-adm-btn-pri wl-sm" id="wl-empty-new-fin">+ Lançar Orçamento / Recebimento</button>
+              </div>`
             : `<div class="wl-table-wrap">
                 <table class="wl-table">
                   <thead>
@@ -1729,17 +1795,17 @@
                       .map(
                         (f) => `
                       <tr>
-                        <td><strong>${esc(f.patient)}</strong></td>
-                        <td>${esc(f.procedure)}</td>
-                        <td>${esc(f.unit)}</td>
-                        <td>${formatDateBR(f.date)}</td>
-                        <td><strong>${formatMoney(f.amount)}</strong></td>
-                        <td>
+                        <td data-label="Paciente" class="wl-td-main"><strong>${esc(f.patient)}</strong></td>
+                        <td data-label="Procedimento">${esc(f.procedure)}</td>
+                        <td data-label="Unidade">${esc(f.unit)}</td>
+                        <td data-label="Data">${formatDateBR(f.date)}</td>
+                        <td data-label="Valor"><strong>${formatMoney(f.amount)}</strong></td>
+                        <td data-label="Status">
                           <select class="wl-inline-select" data-fin-status="${f.id}">
                             ${["Pago", "Aberto", "Orçamento"].map((s) => `<option value="${s}" ${f.status === s ? "selected" : ""}>${s}</option>`).join("")}
                           </select>
                         </td>
-                        <td>
+                        <td data-label="Ações">
                           <div class="wl-tbl-actions">
                             ${f.status !== "Pago" ? `<button type="button" class="wl-mini-btn" data-fin-pay="${f.id}">Receber</button>` : ""}
                             <button type="button" class="wl-mini-btn wl-danger" data-fin-del="${f.id}">Excluir</button>
@@ -1754,6 +1820,9 @@
         }
       </div>
     `;
+
+    const empFin = body.querySelector("#wl-empty-new-fin");
+    if (empFin) empFin.addEventListener("click", () => openSubModalFinance());
 
     body.querySelectorAll("[data-fin-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1822,6 +1891,7 @@
             <div class="wl-tbl-actions">
               <button type="submit" class="wl-adm-btn-pri">Aplicar White Label Agora</button>
               <button type="button" class="wl-adm-btn-sec" id="wl-export-json">Exportar Dados (JSON)</button>
+              <button type="button" class="wl-adm-btn-sec" id="wl-adm-settings-logout">Sair / Trocar Clínica</button>
             </div>
           </form>
         </section>
@@ -1878,6 +1948,15 @@
     });
 
     body.querySelector("#wl-btn-new-doc").addEventListener("click", () => openSubModalDoctor());
+    const setLogout = body.querySelector("#wl-adm-settings-logout");
+    if (setLogout) {
+      setLogout.addEventListener("click", () => {
+        closePanel();
+        if (window.__clinicWhiteLabel && window.__clinicWhiteLabel.logout) {
+          window.__clinicWhiteLabel.logout();
+        }
+      });
+    }
   }
 
   function showSubModal(html, onBind) {
@@ -1885,7 +1964,7 @@
     const box = panelEl.querySelector("#wl-adm-submodal");
     if (!box) return;
     box.style.display = "flex";
-    box.innerHTML = `<div class="wl-adm-subcard"><button type="button" class="wl-adm-close" id="wl-sub-close" aria-label="Fechar">×</button>${html}</div>`;
+    box.innerHTML = `<div class="wl-adm-subcard"><span class="wl-sub-handle" aria-hidden="true"></span><button type="button" class="wl-adm-close" id="wl-sub-close" aria-label="Fechar">×</button>${html}</div>`;
     box.querySelector("#wl-sub-close").addEventListener("click", closeSubModal);
     box.onclick = (e) => {
       if (e.target === box) closeSubModal();
